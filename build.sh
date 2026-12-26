@@ -255,7 +255,7 @@ run_tests() {
         run_one_pass "$f" || failed=1
     done < <(find "$ROOT_DIR/tests/pass" -type f -name '*.asy' | sort)
 
-    for pair in "fail/code:2" "fail/type:3" "fail/type_ext:3" "fail/memory:4"; do
+    for pair in "fail/code:2" "fail/type:3" "fail/type_ext:3" "fail/memory:4" "fail/lexer:2"; do
         local dir="${pair%%:*}"
         local exp="${pair##*:}"
         if [ -d "$ROOT_DIR/tests/$dir" ]; then

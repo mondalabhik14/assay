@@ -61,6 +61,13 @@ function cc_is_alnum(c: i64): bool {
     return cc_is_alpha(c) || cc_is_digit(c);
 }
 
+function cc_hex_val(c: i64): i64 {
+    if (c >= 48 && c <= 57) { return c - 48; }
+    if (c >= 65 && c <= 70) { return c - 55; }
+    if (c >= 97 && c <= 102) { return c - 87; }
+    return 0 - 1;
+}
+
 // ---- Keyword recognition (length-bucketed, zero string literals) ----
 
 function cc_kw_match2(off: i64, c0: i64, c1: i64): bool {
@@ -204,6 +211,38 @@ function cc_lex(): bool {
             continue;
         }
 
+        // multi-line comment /* */
+        if(c == 47 && pos + 1 < slen && cc_src_byte(pos + 1) == 42){
+            var bc_line: i64 = line;
+            var bc_col: i64 = col;
+            pos = pos + 2;
+            col = col + 2;
+            var bc_closed: bool = false;
+            while(pos < slen){
+                if(cc_src_byte(pos) == 42 && pos + 1 < slen && cc_src_byte(pos + 1) == 47){
+                    pos = pos + 2;
+                    col = col + 2;
+                    bc_closed = true;
+                    break;
+                }
+                else if(cc_src_byte(pos) == 10){
+                    pos = pos + 1;
+                    line = line + 1;
+                    col = 1;
+                    continue;
+                }
+                else{
+                    pos = pos + 1;
+                    col = col + 1;
+                }
+            }
+            if(!bc_closed){
+                diag_add_error(101, 1, bc_line, bc_col, 2);
+            }
+            continue;
+        }
+    
+
         // Identifier or keyword
         if (cc_is_alpha(c)) {
             var start: i64 = pos;
@@ -273,6 +312,94 @@ function cc_lex(): bool {
                 continue;
             }
             if (!cc_emit_tok(3, line, sscol, sstart, pos - sstart, 0)) { return false; }
+            continue;
+        }
+
+        // Character literal '...' -> token kind 2 (INT_LIT, byte value 0..255)
+        // Supports all single-byte symbols plus escapes: \n \t \r \0 \a \b \f \v \\ \' \" \xHH
+        if (c == 39) {
+            var ch_start: i64 = pos;
+            var ch_col: i64 = col;
+            pos = pos + 1;
+            col = col + 1;
+            if (pos >= slen) {
+                diag_add_error(101, 1, line, ch_col, 1);
+                continue;
+            }
+            var ch_c: i64 = cc_src_byte(pos);
+            if (ch_c == 39) {
+                pos = pos + 1;
+                col = col + 1;
+                diag_add_error(101, 1, line, ch_col, 2);
+                continue;
+            }
+            if (ch_c == 10) {
+                diag_add_error(101, 1, line, ch_col, 1);
+                continue;
+            }
+            var ch_val: i64 = ch_c;
+            if (ch_c == 92) {
+                if (pos + 1 >= slen) {
+                    diag_add_error(101, 1, line, ch_col, 2);
+                    pos = pos + 1;
+                    col = col + 1;
+                    continue;
+                }
+                var ch_esc: i64 = cc_src_byte(pos + 1);
+                var ch_ok: bool = false;
+                if (ch_esc == 110) { ch_val = 10; ch_ok = true; }      // \n
+                if (ch_esc == 116) { ch_val = 9; ch_ok = true; }       // \t
+                if (ch_esc == 114) { ch_val = 13; ch_ok = true; }      // \r
+                if (ch_esc == 48) { ch_val = 0; ch_ok = true; }        // \0
+                if (ch_esc == 97) { ch_val = 7; ch_ok = true; }        // \a
+                if (ch_esc == 98) { ch_val = 8; ch_ok = true; }        // \b
+                if (ch_esc == 102) { ch_val = 12; ch_ok = true; }      // \f
+                if (ch_esc == 118) { ch_val = 11; ch_ok = true; }      // \v
+                if (ch_esc == 92) { ch_val = 92; ch_ok = true; }       // \\
+                if (ch_esc == 39) { ch_val = 39; ch_ok = true; }       // \'
+                if (ch_esc == 34) { ch_val = 34; ch_ok = true; }       // \"
+                if (ch_esc == 120) {
+                    if (pos + 3 < slen) {
+                        var ch_h1: i64 = cc_hex_val(cc_src_byte(pos + 2));
+                        var ch_h2: i64 = cc_hex_val(cc_src_byte(pos + 3));
+                        if (ch_h1 >= 0 && ch_h2 >= 0) {
+                            ch_val = (ch_h1 << 4) | ch_h2;
+                            ch_ok = true;
+                            pos = pos + 4;
+                            col = col + 4;
+                        }
+                    }
+                    if (!ch_ok) {
+                        diag_add_error(101, 1, line, col, 2);
+                        pos = pos + 2;
+                        col = col + 2;
+                    }
+                } else {
+                    if (!ch_ok) {
+                        diag_add_error(101, 1, line, col, 2);
+                    }
+                    pos = pos + 2;
+                    col = col + 2;
+                }
+            } else {
+                pos = pos + 1;
+                col = col + 1;
+            }
+            if (pos >= slen || cc_src_byte(pos) != 39) {
+                while (pos < slen && cc_src_byte(pos) != 39 && cc_src_byte(pos) != 10) {
+                    pos = pos + 1;
+                    col = col + 1;
+                }
+                if (pos < slen && cc_src_byte(pos) == 39) {
+                    pos = pos + 1;
+                    col = col + 1;
+                }
+                diag_add_error(101, 1, line, ch_col, pos - ch_start);
+                continue;
+            }
+            pos = pos + 1;
+            col = col + 1;
+            if (!cc_emit_tok(2, line, ch_col, ch_start, pos - ch_start, ch_val)) { return false; }
             continue;
         }
 
