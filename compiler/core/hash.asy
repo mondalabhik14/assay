@@ -48,13 +48,13 @@ function fnv1a_source(h: i64, off: i64, len: i64): i64 {
 function fnv1a_chain_id1(): i64 {
     var h: i64 = fnv1a_basis();
     // Domain tag "CODE_v1"
-    h = fnv1a_byte(h, 67);
-    h = fnv1a_byte(h, 79);
-    h = fnv1a_byte(h, 68);
-    h = fnv1a_byte(h, 69);
-    h = fnv1a_byte(h, 95);
-    h = fnv1a_byte(h, 118);
-    h = fnv1a_byte(h, 49);
+    h = fnv1a_byte(h, 'C');
+    h = fnv1a_byte(h, 'O');
+    h = fnv1a_byte(h, 'D');
+    h = fnv1a_byte(h, 'E');
+    h = fnv1a_byte(h, '_');
+    h = fnv1a_byte(h, 'v');
+    h = fnv1a_byte(h, '1');
     h = fnv1a_source(h, 0, g_state[0]);
     var acnt: i64 = g_state[6] * 8;
     var i: i64 = 0;
@@ -68,13 +68,13 @@ function fnv1a_chain_id1(): i64 {
 function fnv1a_chain_id2(id1: i64): i64 {
     var h: i64 = id1;
     // Domain tag "TYPE_v1"
-    h = fnv1a_byte(h, 84);
-    h = fnv1a_byte(h, 89);
-    h = fnv1a_byte(h, 80);
-    h = fnv1a_byte(h, 69);
-    h = fnv1a_byte(h, 95);
-    h = fnv1a_byte(h, 118);
-    h = fnv1a_byte(h, 49);
+    h = fnv1a_byte(h, 'T');
+    h = fnv1a_byte(h, 'Y');
+    h = fnv1a_byte(h, 'P');
+    h = fnv1a_byte(h, 'E');
+    h = fnv1a_byte(h, '_');
+    h = fnv1a_byte(h, 'v');
+    h = fnv1a_byte(h, '1');
     var tcnt: i64 = g_state[6] * 4;
     var i: i64 = 0;
     while (i < tcnt) {
@@ -87,12 +87,12 @@ function fnv1a_chain_id2(id1: i64): i64 {
 function fnv1a_chain_id3(id2: i64): i64 {
     var h: i64 = id2;
     // Domain tag "MEM_v1"
-    h = fnv1a_byte(h, 77);
-    h = fnv1a_byte(h, 69);
-    h = fnv1a_byte(h, 77);
-    h = fnv1a_byte(h, 95);
-    h = fnv1a_byte(h, 118);
-    h = fnv1a_byte(h, 49);
+    h = fnv1a_byte(h, 'M');
+    h = fnv1a_byte(h, 'E');
+    h = fnv1a_byte(h, 'M');
+    h = fnv1a_byte(h, '_');
+    h = fnv1a_byte(h, 'v');
+    h = fnv1a_byte(h, '1');
     var icnt: i64 = g_state[11] * 4;
     var i: i64 = 0;
     while (i < icnt) {

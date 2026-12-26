@@ -8,12 +8,12 @@ function io_put_byte(b: u8): void {
 }
 
 function io_put_nl(): void {
-    write_byte(10);
+    write_byte('\n');
     return;
 }
 
 function io_put_space(): void {
-    write_byte(32);
+    write_byte(' ');
     return;
 }
 
@@ -28,23 +28,23 @@ function io_put_src_slice(off: i64, len: i64): void {
 
 function io_put_u64(val: i64): void {
     if (val == 0) {
-        write_byte(48);
+        write_byte('0');
         return;
     }
     var n: i64 = val;
     var len: i64 = 0;
     while (n > 0) {
         var digit: i64 = n % 10;
-        var ch: u8 = 48;
-        if (digit == 1) { ch = 49; }
-        if (digit == 2) { ch = 50; }
-        if (digit == 3) { ch = 51; }
-        if (digit == 4) { ch = 52; }
-        if (digit == 5) { ch = 53; }
-        if (digit == 6) { ch = 54; }
-        if (digit == 7) { ch = 55; }
-        if (digit == 8) { ch = 56; }
-        if (digit == 9) { ch = 57; }
+        var ch: u8 = '0';
+        if (digit == 1) { ch = '1'; }
+        if (digit == 2) { ch = '2'; }
+        if (digit == 3) { ch = '3'; }
+        if (digit == 4) { ch = '4'; }
+        if (digit == 5) { ch = '5'; }
+        if (digit == 6) { ch = '6'; }
+        if (digit == 7) { ch = '7'; }
+        if (digit == 8) { ch = '8'; }
+        if (digit == 9) { ch = '9'; }
         scratch_buf[len] = ch;
         len = len + 1;
         n = n / 10;
@@ -58,7 +58,7 @@ function io_put_u64(val: i64): void {
 
 function io_put_i64(val: i64): void {
     if (val < 0) {
-        write_byte(45);
+        write_byte('-');
         io_put_u64(0 - val);
         return;
     }
@@ -67,28 +67,28 @@ function io_put_i64(val: i64): void {
 }
 
 function io_hex_digit(nib: i64): u8 {
-    if (nib == 0) { return 48; }
-    if (nib == 1) { return 49; }
-    if (nib == 2) { return 50; }
-    if (nib == 3) { return 51; }
-    if (nib == 4) { return 52; }
-    if (nib == 5) { return 53; }
-    if (nib == 6) { return 54; }
-    if (nib == 7) { return 55; }
-    if (nib == 8) { return 56; }
-    if (nib == 9) { return 57; }
-    if (nib == 10) { return 97; }
-    if (nib == 11) { return 98; }
-    if (nib == 12) { return 99; }
-    if (nib == 13) { return 100; }
-    if (nib == 14) { return 101; }
-    return 102;
+    if (nib == 0) { return '0'; }
+    if (nib == 1) { return '1'; }
+    if (nib == 2) { return '2'; }
+    if (nib == 3) { return '3'; }
+    if (nib == 4) { return '4'; }
+    if (nib == 5) { return '5'; }
+    if (nib == 6) { return '6'; }
+    if (nib == 7) { return '7'; }
+    if (nib == 8) { return '8'; }
+    if (nib == 9) { return '9'; }
+    if (nib == 10) { return 'a'; }
+    if (nib == 11) { return 'b'; }
+    if (nib == 12) { return 'c'; }
+    if (nib == 13) { return 'd'; }
+    if (nib == 14) { return 'e'; }
+    return 'f';
 }
 
 // Prints 0x followed by exactly 16 lowercase hex digits using logical right shift.
 function io_put_hex64(val: i64): void {
-    write_byte(48);
-    write_byte(120);
+    write_byte('0');
+    write_byte('x');
     var shift: i64 = 60;
     while (shift >= 0) {
         var nib: i64 = (val >> shift) & 15;
@@ -186,26 +186,26 @@ function asm_emit_byte(b: u8): bool {
 
 function asm_emit_i64(val: i64): bool {
     if (val < 0) {
-        if (!asm_emit_byte(45)) { return false; }
+        if (!asm_emit_byte('-')) { return false; }
         return asm_emit_i64(0 - val);
     }
     if (val == 0) {
-        return asm_emit_byte(48);
+        return asm_emit_byte('0');
     }
     var n: i64 = val;
     var len: i64 = 0;
     while (n > 0) {
         var digit: i64 = n % 10;
-        var ch: u8 = 48;
-        if (digit == 1) { ch = 49; }
-        if (digit == 2) { ch = 50; }
-        if (digit == 3) { ch = 51; }
-        if (digit == 4) { ch = 52; }
-        if (digit == 5) { ch = 53; }
-        if (digit == 6) { ch = 54; }
-        if (digit == 7) { ch = 55; }
-        if (digit == 8) { ch = 56; }
-        if (digit == 9) { ch = 57; }
+        var ch: u8 = '0';
+        if (digit == 1) { ch = '1'; }
+        if (digit == 2) { ch = '2'; }
+        if (digit == 3) { ch = '3'; }
+        if (digit == 4) { ch = '4'; }
+        if (digit == 5) { ch = '5'; }
+        if (digit == 6) { ch = '6'; }
+        if (digit == 7) { ch = '7'; }
+        if (digit == 8) { ch = '8'; }
+        if (digit == 9) { ch = '9'; }
         scratch_buf[len] = ch;
         len = len + 1;
         n = n / 10;

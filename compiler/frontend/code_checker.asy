@@ -50,11 +50,11 @@ function cc_hi(p: i64): i64 {
 }
 
 function cc_is_alpha(c: i64): bool {
-    return (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 95;
+    return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || c == '_';
 }
 
 function cc_is_digit(c: i64): bool {
-    return c >= 48 && c <= 57;
+    return c >= '0' && c <= '9';
 }
 
 function cc_is_alnum(c: i64): bool {
@@ -62,9 +62,9 @@ function cc_is_alnum(c: i64): bool {
 }
 
 function cc_hex_val(c: i64): i64 {
-    if (c >= 48 && c <= 57) { return c - 48; }
-    if (c >= 65 && c <= 70) { return c - 55; }
-    if (c >= 97 && c <= 102) { return c - 87; }
+    if (c >= '0' && c <= '9') { return c - '0'; }
+    if (c >= 'A' && c <= 'F') { return c - 'A' + 10; }
+    if (c >= 'a' && c <= 'f') { return c - 'a' + 10; }
     return 0 - 1;
 }
 
@@ -89,43 +89,43 @@ function cc_kw_match5(off: i64, c0: i64, c1: i64, c2: i64, c3: i64, c4: i64): bo
 
 function cc_keyword_kind(off: i64, len: i64): i64 {
     if (len == 2) {
-        if (cc_kw_match2(off, 105, 102)) { return 14; } // if
-        if (cc_kw_match2(off, 117, 56)) { return 23; }  // u8
+        if (cc_kw_match2(off, 'i', 'f')) { return 14; } // if
+        if (cc_kw_match2(off, 'u', '8')) { return 23; } // u8
         return 1;
     }
     if (len == 3) {
-        if (cc_kw_match3(off, 118, 97, 114)) { return 11; } // var
-        if (cc_kw_match3(off, 102, 111, 114)) { return 28; } // for
-        if (cc_kw_match3(off, 105, 54, 52)) { return 22; }  // i64
-        if (cc_kw_match3(off, 115, 116, 114)) { return 27; } // str
+        if (cc_kw_match3(off, 'v', 'a', 'r')) { return 11; } // var
+        if (cc_kw_match3(off, 'f', 'o', 'r')) { return 28; } // for
+        if (cc_kw_match3(off, 'i', '6', '4')) { return 22; } // i64
+        if (cc_kw_match3(off, 's', 't', 'r')) { return 27; } // str
         return 1;
     }
     if (len == 4) {
-        if (cc_kw_match4(off, 101, 108, 115, 101)) { return 15; } // else
-        if (cc_kw_match4(off, 116, 114, 117, 101)) { return 20; } // true
-        if (cc_kw_match4(off, 98, 111, 111, 108)) { return 24; }  // bool
-        if (cc_kw_match4(off, 118, 111, 105, 100)) { return 25; } // void
+        if (cc_kw_match4(off, 'e', 'l', 's', 'e')) { return 15; } // else
+        if (cc_kw_match4(off, 't', 'r', 'u', 'e')) { return 20; } // true
+        if (cc_kw_match4(off, 'b', 'o', 'o', 'l')) { return 24; } // bool
+        if (cc_kw_match4(off, 'v', 'o', 'i', 'd')) { return 25; } // void
         return 1;
     }
     if (len == 5) {
-        if (cc_kw_match5(off, 99, 111, 110, 115, 116)) { return 12; }  // const
-        if (cc_kw_match5(off, 119, 104, 105, 108, 101)) { return 16; } // while
-        if (cc_kw_match5(off, 98, 114, 101, 97, 107)) { return 17; }   // break
-        if (cc_kw_match5(off, 119, 114, 105, 116, 101)) { return 19; } // write
-        if (cc_kw_match5(off, 102, 97, 108, 115, 101)) { return 21; }  // false
-        if (cc_kw_match5(off, 97, 114, 114, 97, 121)) { return 26; }   // array
+        if (cc_kw_match5(off, 'c', 'o', 'n', 's', 't')) { return 12; } // const
+        if (cc_kw_match5(off, 'w', 'h', 'i', 'l', 'e')) { return 16; } // while
+        if (cc_kw_match5(off, 'b', 'r', 'e', 'a', 'k')) { return 17; } // break
+        if (cc_kw_match5(off, 'w', 'r', 'i', 't', 'e')) { return 19; } // write
+        if (cc_kw_match5(off, 'f', 'a', 'l', 's', 'e')) { return 21; } // false
+        if (cc_kw_match5(off, 'a', 'r', 'r', 'a', 'y')) { return 26; } // array
         return 1;
     }
     if (len == 6) {
-        if (cc_kw_match4(off, 114, 101, 116, 117) && cc_kw_match2(off + 4, 114, 110)) { return 13; } // return
+        if (cc_kw_match4(off, 'r', 'e', 't', 'u') && cc_kw_match2(off + 4, 'r', 'n')) { return 13; } // return
         return 1;
     }
     if (len == 8) {
         // function / continue
-        if (cc_kw_match4(off, 102, 117, 110, 99) && cc_kw_match4(off + 4, 116, 105, 111, 110)) {
+        if (cc_kw_match4(off, 'f', 'u', 'n', 'c') && cc_kw_match4(off + 4, 't', 'i', 'o', 'n')) {
             return 10;
         }
-        if (cc_kw_match4(off, 99, 111, 110, 116) && cc_kw_match4(off + 4, 105, 110, 117, 101)) {
+        if (cc_kw_match4(off, 'c', 'o', 'n', 't') && cc_kw_match4(off + 4, 'i', 'n', 'u', 'e')) {
             return 18;
         }
         return 1;
@@ -188,12 +188,12 @@ function cc_lex(): bool {
         var c: i64 = cc_src_byte(pos);
 
         // Whitespace
-        if (c == 32 || c == 9 || c == 13) {
+        if (c == ' ' || c == '\t' || c == '\r') {
             pos = pos + 1;
             col = col + 1;
             continue;
         }
-        if (c == 10) {
+        if (c == '\n') {
             pos = pos + 1;
             line = line + 1;
             col = 1;
@@ -201,10 +201,10 @@ function cc_lex(): bool {
         }
 
         // Single-line comment //
-        if (c == 47 && pos + 1 < slen && cc_src_byte(pos + 1) == 47) {
+        if (c == '/' && pos + 1 < slen && cc_src_byte(pos + 1) == '/') {
             pos = pos + 2;
             col = col + 2;
-            while (pos < slen && cc_src_byte(pos) != 10) {
+            while (pos < slen && cc_src_byte(pos) != '\n') {
                 pos = pos + 1;
                 col = col + 1;
             }
@@ -212,31 +212,31 @@ function cc_lex(): bool {
         }
 
         // multi-line comment /* */
-        if(c == 47 && pos + 1 < slen && cc_src_byte(pos + 1) == 42){
+        if (c == '/' && pos + 1 < slen && cc_src_byte(pos + 1) == '*') {
             var bc_line: i64 = line;
             var bc_col: i64 = col;
             pos = pos + 2;
             col = col + 2;
             var bc_closed: bool = false;
-            while(pos < slen){
-                if(cc_src_byte(pos) == 42 && pos + 1 < slen && cc_src_byte(pos + 1) == 47){
+            while (pos < slen) {
+                if (cc_src_byte(pos) == '*' && pos + 1 < slen && cc_src_byte(pos + 1) == '/') {
                     pos = pos + 2;
                     col = col + 2;
                     bc_closed = true;
                     break;
                 }
-                else if(cc_src_byte(pos) == 10){
+                else if (cc_src_byte(pos) == '\n') {
                     pos = pos + 1;
                     line = line + 1;
                     col = 1;
                     continue;
                 }
-                else{
+                else {
                     pos = pos + 1;
                     col = col + 1;
                 }
             }
-            if(!bc_closed){
+            if (!bc_closed) {
                 diag_add_error(101, 1, bc_line, bc_col, 2);
             }
             continue;
@@ -263,7 +263,7 @@ function cc_lex(): bool {
             var ncol: i64 = col;
             var val: i64 = 0;
             while (pos < slen && cc_is_digit(cc_src_byte(pos))) {
-                val = val * 10 + (cc_src_byte(pos) - 48);
+                val = val * 10 + (cc_src_byte(pos) - '0');
                 pos = pos + 1;
                 col = col + 1;
             }
@@ -272,7 +272,7 @@ function cc_lex(): bool {
         }
 
         // String literal "..." (escapes: \n, \\, \")
-        if (c == 34) {
+        if (c == '"') {
             var sstart: i64 = pos;
             var sscol: i64 = col;
             var closed: bool = false;
@@ -280,16 +280,16 @@ function cc_lex(): bool {
             col = col + 1;
             while (pos < slen) {
                 var sc: i64 = cc_src_byte(pos);
-                if (sc == 10) {
+                if (sc == '\n') {
                     break;
                 }
-                if (sc == 34) {
+                if (sc == '"') {
                     pos = pos + 1;
                     col = col + 1;
                     closed = true;
                     break;
                 }
-                if (sc == 92) {
+                if (sc == '\\') {
                     if (pos + 1 >= slen) {
                         diag_add_error(101, 1, line, col, 1);
                         pos = pos + 1;
@@ -297,7 +297,7 @@ function cc_lex(): bool {
                         break;
                     }
                     var esc: i64 = cc_src_byte(pos + 1);
-                    if (esc != 110 && esc != 92 && esc != 34) {
+                    if (esc != 'n' && esc != '\\' && esc != '"') {
                         diag_add_error(101, 1, line, col, 2);
                     }
                     pos = pos + 2;
@@ -317,7 +317,7 @@ function cc_lex(): bool {
 
         // Character literal '...' -> token kind 2 (INT_LIT, byte value 0..255)
         // Supports all single-byte symbols plus escapes: \n \t \r \0 \a \b \f \v \\ \' \" \xHH
-        if (c == 39) {
+        if (c == '\'') {
             var ch_start: i64 = pos;
             var ch_col: i64 = col;
             pos = pos + 1;
@@ -327,18 +327,18 @@ function cc_lex(): bool {
                 continue;
             }
             var ch_c: i64 = cc_src_byte(pos);
-            if (ch_c == 39) {
+            if (ch_c == '\'') {
                 pos = pos + 1;
                 col = col + 1;
                 diag_add_error(101, 1, line, ch_col, 2);
                 continue;
             }
-            if (ch_c == 10) {
+            if (ch_c == '\n') {
                 diag_add_error(101, 1, line, ch_col, 1);
                 continue;
             }
             var ch_val: i64 = ch_c;
-            if (ch_c == 92) {
+            if (ch_c == '\\') {
                 if (pos + 1 >= slen) {
                     diag_add_error(101, 1, line, ch_col, 2);
                     pos = pos + 1;
@@ -347,18 +347,18 @@ function cc_lex(): bool {
                 }
                 var ch_esc: i64 = cc_src_byte(pos + 1);
                 var ch_ok: bool = false;
-                if (ch_esc == 110) { ch_val = 10; ch_ok = true; }      // \n
-                if (ch_esc == 116) { ch_val = 9; ch_ok = true; }       // \t
-                if (ch_esc == 114) { ch_val = 13; ch_ok = true; }      // \r
-                if (ch_esc == 48) { ch_val = 0; ch_ok = true; }        // \0
-                if (ch_esc == 97) { ch_val = 7; ch_ok = true; }        // \a
-                if (ch_esc == 98) { ch_val = 8; ch_ok = true; }        // \b
-                if (ch_esc == 102) { ch_val = 12; ch_ok = true; }      // \f
-                if (ch_esc == 118) { ch_val = 11; ch_ok = true; }      // \v
-                if (ch_esc == 92) { ch_val = 92; ch_ok = true; }       // \\
-                if (ch_esc == 39) { ch_val = 39; ch_ok = true; }       // \'
-                if (ch_esc == 34) { ch_val = 34; ch_ok = true; }       // \"
-                if (ch_esc == 120) {
+                if (ch_esc == 'n') { ch_val = '\n'; ch_ok = true; }
+                if (ch_esc == 't') { ch_val = '\t'; ch_ok = true; }
+                if (ch_esc == 'r') { ch_val = '\r'; ch_ok = true; }
+                if (ch_esc == '0') { ch_val = '\0'; ch_ok = true; }
+                if (ch_esc == 'a') { ch_val = '\a'; ch_ok = true; }
+                if (ch_esc == 'b') { ch_val = '\b'; ch_ok = true; }
+                if (ch_esc == 'f') { ch_val = '\f'; ch_ok = true; }
+                if (ch_esc == 'v') { ch_val = '\v'; ch_ok = true; }
+                if (ch_esc == '\\') { ch_val = '\\'; ch_ok = true; }
+                if (ch_esc == '\'') { ch_val = '\''; ch_ok = true; }
+                if (ch_esc == '"') { ch_val = '"'; ch_ok = true; }
+                if (ch_esc == 'x') {
                     if (pos + 3 < slen) {
                         var ch_h1: i64 = cc_hex_val(cc_src_byte(pos + 2));
                         var ch_h2: i64 = cc_hex_val(cc_src_byte(pos + 3));
@@ -385,12 +385,12 @@ function cc_lex(): bool {
                 pos = pos + 1;
                 col = col + 1;
             }
-            if (pos >= slen || cc_src_byte(pos) != 39) {
-                while (pos < slen && cc_src_byte(pos) != 39 && cc_src_byte(pos) != 10) {
+            if (pos >= slen || cc_src_byte(pos) != '\'') {
+                while (pos < slen && cc_src_byte(pos) != '\'' && cc_src_byte(pos) != '\n') {
                     pos = pos + 1;
                     col = col + 1;
                 }
-                if (pos < slen && cc_src_byte(pos) == 39) {
+                if (pos < slen && cc_src_byte(pos) == '\'') {
                     pos = pos + 1;
                     col = col + 1;
                 }
@@ -407,63 +407,63 @@ function cc_lex(): bool {
         var c2: i64 = 0;
         if (pos + 1 < slen) { c2 = cc_src_byte(pos + 1); }
 
-        if (c == 61 && c2 == 61) {
+        if (c == '=' && c2 == '=') {
             if (!cc_emit_tok(53, line, col, pos, 2, 0)) { return false; }
             pos = pos + 2; col = col + 2; continue;
         }
-        if (c == 33 && c2 == 61) {
+        if (c == '!' && c2 == '=') {
             if (!cc_emit_tok(54, line, col, pos, 2, 0)) { return false; }
             pos = pos + 2; col = col + 2; continue;
         }
-        if (c == 60 && c2 == 61) {
+        if (c == '<' && c2 == '=') {
             if (!cc_emit_tok(56, line, col, pos, 2, 0)) { return false; }
             pos = pos + 2; col = col + 2; continue;
         }
-        if (c == 62 && c2 == 61) {
+        if (c == '>' && c2 == '=') {
             if (!cc_emit_tok(58, line, col, pos, 2, 0)) { return false; }
             pos = pos + 2; col = col + 2; continue;
         }
-        if (c == 60 && c2 == 60) {
+        if (c == '<' && c2 == '<') {
             if (!cc_emit_tok(68, line, col, pos, 2, 0)) { return false; }
             pos = pos + 2; col = col + 2; continue;
         }
-        if (c == 62 && c2 == 62) {
+        if (c == '>' && c2 == '>') {
             if (!cc_emit_tok(69, line, col, pos, 2, 0)) { return false; }
             pos = pos + 2; col = col + 2; continue;
         }
-        if (c == 38 && c2 == 38) {
+        if (c == '&' && c2 == '&') {
             if (!cc_emit_tok(59, line, col, pos, 2, 0)) { return false; }
             pos = pos + 2; col = col + 2; continue;
         }
-        if (c == 124 && c2 == 124) {
+        if (c == '|' && c2 == '|') {
             if (!cc_emit_tok(60, line, col, pos, 2, 0)) { return false; }
             pos = pos + 2; col = col + 2; continue;
         }
 
         // Single-character tokens
         var kind: i64 = 0;
-        if (c == 40) { kind = 40; }       // (
-        if (c == 41) { kind = 41; }       // )
-        if (c == 123) { kind = 42; }      // {
-        if (c == 125) { kind = 43; }      // }
-        if (c == 58) { kind = 44; }       // :
-        if (c == 59) { kind = 45; }       // ;
-        if (c == 44) { kind = 46; }       // ,
-        if (c == 61) { kind = 47; }       // =
-        if (c == 43) { kind = 48; }       // +
-        if (c == 45) { kind = 49; }       // -
-        if (c == 42) { kind = 50; }       // *
-        if (c == 47) { kind = 51; }       // /
-        if (c == 37) { kind = 52; }       // %
-        if (c == 60) { kind = 55; }       // <
-        if (c == 62) { kind = 57; }       // >
-        if (c == 33) { kind = 61; }       // !
-        if (c == 91) { kind = 62; }       // [
-        if (c == 93) { kind = 63; }       // ]
-        if (c == 38) { kind = 64; }       // &
-        if (c == 124) { kind = 65; }      // |
-        if (c == 94) { kind = 66; }       // ^
-        if (c == 126) { kind = 67; }      // ~
+        if (c == '(') { kind = 40; }
+        if (c == ')') { kind = 41; }
+        if (c == '{') { kind = 42; }
+        if (c == '}') { kind = 43; }
+        if (c == ':') { kind = 44; }
+        if (c == ';') { kind = 45; }
+        if (c == ',') { kind = 46; }
+        if (c == '=') { kind = 47; }
+        if (c == '+') { kind = 48; }
+        if (c == '-') { kind = 49; }
+        if (c == '*') { kind = 50; }
+        if (c == '/') { kind = 51; }
+        if (c == '%') { kind = 52; }
+        if (c == '<') { kind = 55; }
+        if (c == '>') { kind = 57; }
+        if (c == '!') { kind = 61; }
+        if (c == '[') { kind = 62; }
+        if (c == ']') { kind = 63; }
+        if (c == '&') { kind = 64; }
+        if (c == '|') { kind = 65; }
+        if (c == '^') { kind = 66; }
+        if (c == '~') { kind = 67; }
 
         if (kind == 0) {
             diag_add_error(101, 1, line, col, 1);
@@ -580,78 +580,78 @@ function cc_parse_type(): i64 {
 // ---- Built-in name lookup (negative sentinel IDs) ----
 
 function cc_find_builtin(off: i64, len: i64): i64 {
-    if (len == 4 && cc_kw_match4(off, 109, 109, 97, 112)) {
+    if (len == 4 && cc_kw_match4(off, 'm', 'm', 'a', 'p')) {
         return 0 - 114; // mmap
     }
-    if (len == 6 && cc_kw_match3(off, 109, 117, 110) && cc_kw_match3(off + 3, 109, 97, 112)) {
+    if (len == 6 && cc_kw_match3(off, 'm', 'u', 'n') && cc_kw_match3(off + 3, 'm', 'a', 'p')) {
         return 0 - 115; // munmap
     }
-    if (len == 7 && cc_kw_match4(off, 97, 114, 103, 95) && cc_kw_match3(off + 4, 108, 101, 110)) {
+    if (len == 7 && cc_kw_match4(off, 'a', 'r', 'g', '_') && cc_kw_match3(off + 4, 'l', 'e', 'n')) {
         return 0 - 101; // arg_len
     }
-    if (len == 7 && cc_kw_match4(off, 115, 116, 114, 95) && cc_kw_match3(off + 4, 108, 101, 110)) {
+    if (len == 7 && cc_kw_match4(off, 's', 't', 'r', '_') && cc_kw_match3(off + 4, 'l', 'e', 'n')) {
         return 0 - 109; // str_len
     }
-    if (len == 7 && cc_kw_match4(off, 108, 111, 97, 100) && cc_kw_match3(off + 4, 95, 117, 56)) {
+    if (len == 7 && cc_kw_match4(off, 'l', 'o', 'a', 'd') && cc_kw_match3(off + 4, '_', 'u', '8')) {
         return 0 - 116; // load_u8
     }
-    if (len == 7 && cc_kw_match4(off, 115, 121, 115, 99) && cc_kw_match3(off + 4, 97, 108, 108)) {
+    if (len == 7 && cc_kw_match4(off, 's', 'y', 's', 'c') && cc_kw_match3(off + 4, 'a', 'l', 'l')) {
         return 0 - 120; // syscall
     }
-    if (len == 8 && cc_kw_match4(off, 97, 114, 103, 95) && cc_kw_match4(off + 4, 98, 121, 116, 101)) {
+    if (len == 8 && cc_kw_match4(off, 'a', 'r', 'g', '_') && cc_kw_match4(off + 4, 'b', 'y', 't', 'e')) {
         return 0 - 102; // arg_byte
     }
-    if (len == 8 && cc_kw_match4(off, 115, 116, 114, 95) && cc_kw_match4(off + 4, 98, 121, 116, 101)) {
+    if (len == 8 && cc_kw_match4(off, 's', 't', 'r', '_') && cc_kw_match4(off + 4, 'b', 'y', 't', 'e')) {
         return 0 - 110; // str_byte
     }
-    if (len == 8 && cc_kw_match4(off, 115, 116, 111, 114) && cc_kw_match4(off + 4, 101, 95, 117, 56)) {
+    if (len == 8 && cc_kw_match4(off, 's', 't', 'o', 'r') && cc_kw_match4(off + 4, 'e', '_', 'u', '8')) {
         return 0 - 117; // store_u8
     }
-    if (len == 8 && cc_kw_match4(off, 108, 111, 97, 100) && cc_kw_match4(off + 4, 95, 105, 54, 52)) {
+    if (len == 8 && cc_kw_match4(off, 'l', 'o', 'a', 'd') && cc_kw_match4(off + 4, '_', 'i', '6', '4')) {
         return 0 - 118; // load_i64
     }
-    if (len == 9 && cc_kw_match5(off, 115, 116, 111, 114, 101) && cc_kw_match4(off + 5, 95, 105, 54, 52)) {
+    if (len == 9 && cc_kw_match5(off, 's', 't', 'o', 'r', 'e') && cc_kw_match4(off + 5, '_', 'i', '6', '4')) {
         return 0 - 119; // store_i64
     }
     if (len == 9) {
-        if (cc_kw_match4(off, 97, 114, 103, 95) && cc_kw_match5(off + 4, 99, 111, 117, 110, 116)) {
+        if (cc_kw_match4(off, 'a', 'r', 'g', '_') && cc_kw_match5(off + 4, 'c', 'o', 'u', 'n', 't')) {
             return 0 - 100; // arg_count
         }
-        if (cc_kw_match5(off, 102, 105, 108, 101, 95) && cc_kw_match4(off + 5, 114, 101, 97, 100)) {
+        if (cc_kw_match5(off, 'f', 'i', 'l', 'e', '_') && cc_kw_match4(off + 5, 'r', 'e', 'a', 'd')) {
             return 0 - 105; // file_read
         }
     }
     if (len == 10) {
-        if (cc_kw_match5(off, 102, 105, 108, 101, 95) && cc_kw_match5(off + 5, 119, 114, 105, 116, 101)) {
+        if (cc_kw_match5(off, 'f', 'i', 'l', 'e', '_') && cc_kw_match5(off + 5, 'w', 'r', 'i', 't', 'e')) {
             return 0 - 106; // file_write
         }
-        if (cc_kw_match5(off, 102, 105, 108, 101, 95) && cc_kw_match5(off + 5, 99, 108, 111, 115, 101)) {
+        if (cc_kw_match5(off, 'f', 'i', 'l', 'e', '_') && cc_kw_match5(off + 5, 'c', 'l', 'o', 's', 'e')) {
             return 0 - 107; // file_close
         }
-        if (cc_kw_match5(off, 119, 114, 105, 116, 101) && cc_kw_match5(off + 5, 95, 98, 121, 116, 101)) {
+        if (cc_kw_match5(off, 'w', 'r', 'i', 't', 'e') && cc_kw_match5(off + 5, '_', 'b', 'y', 't', 'e')) {
             return 0 - 108; // write_byte
         }
     }
-    if (len == 14 && cc_kw_match5(off, 102, 105, 108, 101, 95) &&
-        cc_kw_match5(off + 5, 111, 112, 101, 110, 95) &&
-        cc_kw_match4(off + 10, 114, 101, 97, 100)) {
+    if (len == 14 && cc_kw_match5(off, 'f', 'i', 'l', 'e', '_') &&
+        cc_kw_match5(off + 5, 'o', 'p', 'e', 'n', '_') &&
+        cc_kw_match4(off + 10, 'r', 'e', 'a', 'd')) {
         return 0 - 103; // file_open_read
     }
-    if (len == 15 && cc_kw_match5(off, 102, 105, 108, 101, 95) &&
-        cc_kw_match5(off + 5, 111, 112, 101, 110, 95) &&
-        cc_kw_match5(off + 10, 119, 114, 105, 116, 101)) {
+    if (len == 15 && cc_kw_match5(off, 'f', 'i', 'l', 'e', '_') &&
+        cc_kw_match5(off + 5, 'o', 'p', 'e', 'n', '_') &&
+        cc_kw_match5(off + 10, 'w', 'r', 'i', 't', 'e')) {
         return 0 - 104; // file_open_write
     }
-    if (len == 18 && cc_kw_match5(off, 102, 105, 108, 101, 95) &&
-        cc_kw_match5(off + 5, 111, 112, 101, 110, 95) &&
-        cc_kw_match4(off + 10, 114, 101, 97, 100) &&
-        cc_kw_match4(off + 14, 95, 115, 116, 114)) {
+    if (len == 18 && cc_kw_match5(off, 'f', 'i', 'l', 'e', '_') &&
+        cc_kw_match5(off + 5, 'o', 'p', 'e', 'n', '_') &&
+        cc_kw_match4(off + 10, 'r', 'e', 'a', 'd') &&
+        cc_kw_match4(off + 14, '_', 's', 't', 'r')) {
         return 0 - 112; // file_open_read_str
     }
-    if (len == 19 && cc_kw_match5(off, 102, 105, 108, 101, 95) &&
-        cc_kw_match5(off + 5, 111, 112, 101, 110, 95) &&
-        cc_kw_match5(off + 10, 119, 114, 105, 116, 101) &&
-        cc_kw_match4(off + 15, 95, 115, 116, 114)) {
+    if (len == 19 && cc_kw_match5(off, 'f', 'i', 'l', 'e', '_') &&
+        cc_kw_match5(off + 5, 'o', 'p', 'e', 'n', '_') &&
+        cc_kw_match5(off + 10, 'w', 'r', 'i', 't', 'e') &&
+        cc_kw_match4(off + 15, '_', 's', 't', 'r')) {
         return 0 - 113; // file_open_write_str
     }
     return 0;
@@ -1412,7 +1412,7 @@ function code_checker_run(): i64 {
         } else {
             if (ck == 2) {
                 sym_add(4, ast_type(cur), 0, 0 - 1, np, cc_pack(0, cur));
-                if (nlen == 4 && cc_kw_match4(noff, 109, 97, 105, 110) && ast_type(cur) == 1) {
+                if (nlen == 4 && cc_kw_match4(noff, 'm', 'a', 'i', 'n') && ast_type(cur) == 1) {
                     g_state[10] = fid;
                 }
                 fid = fid + 1;
