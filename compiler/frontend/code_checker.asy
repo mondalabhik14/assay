@@ -68,6 +68,46 @@ function cc_hex_val(c: i64): i64 {
     return 0 - 1;
 }
 
+// Decode escape sequence starting at backslash index p (< pend).
+// Returns byte value 0..255, or -1 if invalid/incomplete.
+function cc_esc_val(p: i64, pend: i64): i64 {
+    if (p + 1 >= pend) { return 0 - 1; }
+    var e: i64 = cc_src_byte(p + 1);
+    if (e == 'n') { return '\n'; }
+    if (e == 't') { return '\t'; }
+    if (e == 'r') { return '\r'; }
+    if (e == '0') { return '\0'; }
+    if (e == 'a') { return '\a'; }
+    if (e == 'b') { return '\b'; }
+    if (e == 'f') { return '\f'; }
+    if (e == 'v') { return '\v'; }
+    if (e == '\\') { return '\\'; }
+    if (e == '\'') { return '\''; }
+    if (e == '"') { return '"'; }
+    if (e == 'x') {
+        if (p + 3 < pend) {
+            var h1: i64 = cc_hex_val(cc_src_byte(p + 2));
+            var h2: i64 = cc_hex_val(cc_src_byte(p + 3));
+            if (h1 >= 0 && h2 >= 0) {
+                return (h1 << 4) | h2;
+            }
+        }
+        return 0 - 1;
+    }
+    return 0 - 1;
+}
+
+// Number of source bytes consumed by escape sequence starting at p (< pend).
+function cc_esc_len(p: i64, pend: i64): i64 {
+    if (p + 1 < pend && cc_src_byte(p + 1) == 'x' && p + 3 < pend) {
+        if (cc_hex_val(cc_src_byte(p + 2)) >= 0 && cc_hex_val(cc_src_byte(p + 3)) >= 0) {
+            return 4;
+        }
+    }
+    if (p + 1 < pend) { return 2; }
+    return 1;
+}
+
 // ---- Keyword recognition (length-bucketed, zero string literals) ----
 
 function cc_kw_match2(off: i64, c0: i64, c1: i64): bool {
@@ -304,7 +344,7 @@ function cc_lex(): bool {
             continue;
         }
 
-        // String literal "..." (escapes: \n, \\, \")
+        // String literal "..." (escapes: \n \t \r \0 \a \b \f \v \\ \' \" \xHH)
         if (c == '"') {
             var sstart: i64 = pos;
             var sscol: i64 = col;
@@ -329,12 +369,12 @@ function cc_lex(): bool {
                         col = col + 1;
                         break;
                     }
-                    var esc: i64 = cc_src_byte(pos + 1);
-                    if (esc != 'n' && esc != '\\' && esc != '"') {
+                    var esc_len: i64 = cc_esc_len(pos, slen);
+                    if (cc_esc_val(pos, slen) < 0) {
                         diag_add_error(101, 1, line, col, 2);
                     }
-                    pos = pos + 2;
-                    col = col + 2;
+                    pos = pos + esc_len;
+                    col = col + esc_len;
                     continue;
                 }
                 pos = pos + 1;
@@ -378,42 +418,14 @@ function cc_lex(): bool {
                     col = col + 1;
                     continue;
                 }
-                var ch_esc: i64 = cc_src_byte(pos + 1);
-                var ch_ok: bool = false;
-                if (ch_esc == 'n') { ch_val = '\n'; ch_ok = true; }
-                if (ch_esc == 't') { ch_val = '\t'; ch_ok = true; }
-                if (ch_esc == 'r') { ch_val = '\r'; ch_ok = true; }
-                if (ch_esc == '0') { ch_val = '\0'; ch_ok = true; }
-                if (ch_esc == 'a') { ch_val = '\a'; ch_ok = true; }
-                if (ch_esc == 'b') { ch_val = '\b'; ch_ok = true; }
-                if (ch_esc == 'f') { ch_val = '\f'; ch_ok = true; }
-                if (ch_esc == 'v') { ch_val = '\v'; ch_ok = true; }
-                if (ch_esc == '\\') { ch_val = '\\'; ch_ok = true; }
-                if (ch_esc == '\'') { ch_val = '\''; ch_ok = true; }
-                if (ch_esc == '"') { ch_val = '"'; ch_ok = true; }
-                if (ch_esc == 'x') {
-                    if (pos + 3 < slen) {
-                        var ch_h1: i64 = cc_hex_val(cc_src_byte(pos + 2));
-                        var ch_h2: i64 = cc_hex_val(cc_src_byte(pos + 3));
-                        if (ch_h1 >= 0 && ch_h2 >= 0) {
-                            ch_val = (ch_h1 << 4) | ch_h2;
-                            ch_ok = true;
-                            pos = pos + 4;
-                            col = col + 4;
-                        }
-                    }
-                    if (!ch_ok) {
-                        diag_add_error(101, 1, line, col, 2);
-                        pos = pos + 2;
-                        col = col + 2;
-                    }
-                } else {
-                    if (!ch_ok) {
-                        diag_add_error(101, 1, line, col, 2);
-                    }
-                    pos = pos + 2;
-                    col = col + 2;
+                var ch_elen: i64 = cc_esc_len(pos, slen);
+                ch_val = cc_esc_val(pos, slen);
+                if (ch_val < 0) {
+                    diag_add_error(101, 1, line, col, 2);
+                    ch_val = 0;
                 }
+                pos = pos + ch_elen;
+                col = col + ch_elen;
             } else {
                 pos = pos + 1;
                 col = col + 1;

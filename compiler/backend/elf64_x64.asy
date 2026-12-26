@@ -1082,8 +1082,8 @@ function e64_emit_rodata(): void {
             var pend: i64 = off + len - 1;
             var dlen: i64 = 0;
             while (p < pend) {
-                if (cc_src_byte(p) == 92 && p + 1 < pend) {
-                    p = p + 2;
+                if (cc_src_byte(p) == '\\' && p + 1 < pend) {
+                    p = p + cc_esc_len(p, pend);
                 } else {
                     p = p + 1;
                 }
@@ -1102,11 +1102,10 @@ function e64_emit_rodata(): void {
             p = off + 1;
             while (p < pend) {
                 var ch: i64 = cc_src_byte(p);
-                if (ch == 92 && p + 1 < pend) {
-                    var esc: i64 = cc_src_byte(p + 1);
-                    if (esc == 110) { ch = 10; }
-                    else { ch = esc; }
-                    p = p + 2;
+                if (ch == '\\' && p + 1 < pend) {
+                    var ev: i64 = cc_esc_val(p, pend);
+                    if (ev >= 0) { ch = ev; }
+                    p = p + cc_esc_len(p, pend);
                 } else {
                     p = p + 1;
                 }
