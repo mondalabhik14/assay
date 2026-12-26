@@ -257,15 +257,48 @@ function cc_lex(): bool {
             continue;
         }
 
-        // Decimal integer literal
+        // Integer literal: decimal, hex (0x/0X), binary (0b/0B), octal (0o/0O)
         if (cc_is_digit(c)) {
             var nstart: i64 = pos;
             var ncol: i64 = col;
             var val: i64 = 0;
-            while (pos < slen && cc_is_digit(cc_src_byte(pos))) {
-                val = val * 10 + (cc_src_byte(pos) - '0');
-                pos = pos + 1;
-                col = col + 1;
+            var nbase: i64 = 10;
+            if (c == '0' && pos + 1 < slen) {
+                var npref: i64 = cc_src_byte(pos + 1);
+                if (npref == 'x' || npref == 'X') { nbase = 16; }
+                if (npref == 'b' || npref == 'B') { nbase = 2; }
+                if (npref == 'o' || npref == 'O') { nbase = 8; }
+            }
+            if (nbase != 10) {
+                pos = pos + 2;
+                col = col + 2;
+                var ndigits: i64 = 0;
+                while (pos < slen) {
+                    var nd: i64 = cc_hex_val(cc_src_byte(pos));
+                    if (nd < 0 || nd >= nbase) { break; }
+                    val = val * nbase + nd;
+                    ndigits = ndigits + 1;
+                    pos = pos + 1;
+                    col = col + 1;
+                }
+                var nbad: bool = ndigits == 0;
+                if (pos < slen && cc_is_alnum(cc_src_byte(pos))) {
+                    nbad = true;
+                    while (pos < slen && cc_is_alnum(cc_src_byte(pos))) {
+                        pos = pos + 1;
+                        col = col + 1;
+                    }
+                }
+                if (nbad) {
+                    diag_add_error(101, 1, line, ncol, pos - nstart);
+                    continue;
+                }
+            } else {
+                while (pos < slen && cc_is_digit(cc_src_byte(pos))) {
+                    val = val * 10 + (cc_src_byte(pos) - '0');
+                    pos = pos + 1;
+                    col = col + 1;
+                }
             }
             if (!cc_emit_tok(2, line, ncol, nstart, pos - nstart, val)) { return false; }
             continue;
