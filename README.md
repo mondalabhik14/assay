@@ -2,16 +2,16 @@
 
 **Assay** is a Linux-only (`x86_64` and `aarch64`/ARM64) verification-first research programming language built with **zero dependency on C, C++, Python, Rust, Go, LLVM, or `libc`**.
 
-Assay **v0.3 is self-hosted** with a frozen bare-minimum foundation (buffered file I/O, raised static buffers, immutable `(ptr, len)` `str` literals with `str_len`/`str_byte`, `file_open_*_str`, and bare `mmap`/`munmap`): its compiler (`compiler/`) is written in Assay `.asy`, compiles itself to a byte-for-byte fixed point (`assay2.s == assay3.s` and `assay2.o == assay3.o`), talks directly to Linux via `syscall`, and refuses to emit code until every stage passes a fail-closed pipeline:
+Assay is **self-hosted** with dynamic `mmap`-backed compiler arenas/tables, buffered file I/O, immutable `(ptr, len)` `str` literals (`str_len`/`str_byte`, `file_open_*_str`), raw memory built-ins (`load_u8`/`store_u8`/`load_i64`/`store_i64`), `mmap`/`munmap`, `syscall(num, a1..a5)`, and `for` loops with step-aware `continue`. Its compiler (`compiler/`) is written in Assay `.asy`, compiles itself via `--elf64` to a byte-for-byte fixed point (`assay2 == assay3`), talks directly to Linux via `syscall`, reports rounded Unicode error box cards (messages, hints, source snippet, and `^^^` carets), and refuses to emit code until every stage passes a fail-closed pipeline:
 
 ```text
 CODE (.asy)
-  → 1. CODE CHECKER         (lex, parse, scopes)                       → AST + ID₁
-  → 2. TYPE CHECKER         (i64, u8, bool, void, str, array, bitwise) → Type Table + ID₂
-  → 3. IR LOWERING          (flat 32-byte instructions)           → IR
-  → 4. MEMORY CHECKER       (alloc vs used, unused, recursion)    → Memory Report + ID₃
-  → 5. FINAL VERDICT        (verify ID₁→ID₂→ID₃ + IR audit)       → APPROVED / REJECTED
-  → 6. CODEGEN              (x86_64 / ARM64 `.s` or direct ELF64) → Binary
+  → 1. CODE CHECKER         (lex, parse, scopes, for/while)              → AST + ID₁
+  → 2. TYPE CHECKER         (i64, u8, bool, void, str, array, bitwise)   → Type Table + ID₂
+  → 3. IR LOWERING          (flat 32-byte instructions)                  → IR
+  → 4. MEMORY CHECKER       (alloc vs used, unused, recursion)           → Memory Report + ID₃
+  → 5. FINAL VERDICT        (verify ID₁→ID₂→ID₃ + IR audit)              → APPROVED / REJECTED
+  → 6. CODEGEN              (x86_64 / ARM64 `.s` or direct ELF64)        → Binary
 ```
 
 The self-hosted bootstrap seed is tracked at `bootstrap/assay-seed` (zero assembly needed to bootstrap). `archive/` is gitignored.
@@ -38,7 +38,7 @@ function main(): i64 {
 
 ## Prerequisites
 - Linux `x86_64` (native or WSL Ubuntu)
-- GNU binutils: `as`, `ld`, `readelf` (only needed for bootstrapping and `.s` backends; `--elf64` emits static binaries directly)
+- GNU binutils: `as`, `ld`, `readelf` (`as`/`ld` are only needed for the `.s` backends; bootstrapping and `--elf64` emit static binaries directly)
 - Optional (ARM64 testing): `binutils-aarch64-linux-gnu` (for `.s` backend) and `qemu-user` (for `qemu-aarch64`)
 
 ## Commands
@@ -50,12 +50,14 @@ chmod +x build.sh
 ./build.sh bootstrap                     # prove 3-stage self-hosting (assay2 == assay3 byte-for-byte)
 ./build.sh save-seed                     # copy verified build/assay to bootstrap/assay-seed
 ./build.sh run <file.asy> [--target=arm64]  # compile with --elf64 and run
-./build.sh test                          # run full 32-test suite (13 pass + 19 rejection tests)
-./build.sh test-elf64                    # run 13 pass tests via direct x86_64 ELF64 emitter
-./build.sh test-arm64                    # run 13 pass tests via ARM64 .s backend (QEMU)
-./build.sh test-elf64-arm64              # run 13 pass tests via direct ARM64 ELF64 emitter (QEMU)
+./build.sh test                          # run full 35-test suite (16 pass + 19 rejection tests)
+./build.sh test-elf64                    # run 16 pass tests via direct x86_64 ELF64 emitter
+./build.sh test-arm64                    # run 16 pass tests via ARM64 .s backend (QEMU)
+./build.sh test-elf64-arm64              # run 16 pass tests via direct ARM64 ELF64 emitter (QEMU)
 ./build.sh clean                         # remove build/
 ```
+
+Tests are organized under `tests/pass/{core,sys,runtime,control}/` and `tests/fail/{code,type,type_ext,memory,verdict}/`, with `build.sh` auto-discovering all `*.asy` files under `tests/pass/`.
 
 ## Running an Assay Program
 
@@ -89,5 +91,3 @@ as --64 -o /tmp/program.o /tmp/program.s && ld -o /tmp/program /tmp/program.o &&
 
 ## Documentation
 - [docs/SPEC.md](docs/SPEC.md) — Assay language rules, grammar, error catalog, Verdict UI
-- [docs/STAGE0.md](docs/STAGE0.md) — Archived Stage-0 Assembly internals, byte layouts, register contracts
-- [docs/STAGES.md](docs/STAGES.md) — Stage-by-stage build roadmap & progress tracker
