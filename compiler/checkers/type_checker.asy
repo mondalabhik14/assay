@@ -243,8 +243,7 @@ function tc_check_expr(id: i64, expected_ty: i64, func_id: i64): i64 {
 
     // NODE_IDENT
     if (k == 22) {
-        var np: i64 = ast_val(id);
-        var sid: i64 = sym_lookup(cc_lo(np), cc_hi(np), func_id);
+        var sid: i64 = nsym_get(id);
         if (sid < 0) { return 0; }
         var sb: i64 = sid * 8;
         var sk: i64 = sym_get(sb + 0);
@@ -260,8 +259,7 @@ function tc_check_expr(id: i64, expected_ty: i64, func_id: i64): i64 {
 
     // NODE_INDEX
     if (k == 26) {
-        var anp: i64 = ast_val(id);
-        var asid: i64 = sym_lookup(cc_lo(anp), cc_hi(anp), func_id);
+        var asid: i64 = nsym_get(id);
         if (asid < 0) { return 0; }
         var asb: i64 = asid * 8;
         var ask: i64 = sym_get(asb + 0);
@@ -354,7 +352,7 @@ function tc_check_expr(id: i64, expected_ty: i64, func_id: i64): i64 {
         if (bid != 0) {
             ct = tc_check_builtin_args(bid, ast_c0(id), line, col, len);
         } else {
-            var csid: i64 = sym_lookup(cc_lo(cnp), cc_hi(cnp), func_id);
+            var csid: i64 = nsym_get(id);
             ct = tc_check_user_call(csid, ast_c0(id), line, col, len);
         }
         if (ct == 0) {
@@ -433,8 +431,7 @@ function tc_check_stmt(id: i64, func_id: i64, ret_ty: i64): void {
         return;
     }
     if (k == 6) {
-        var anp: i64 = ast_val(id);
-        var sid: i64 = sym_lookup(cc_lo(anp), cc_hi(anp), func_id);
+        var sid: i64 = nsym_get(id);
         if (sid >= 0) {
             var sb: i64 = sid * 8;
             if ((sym_get(sb + 5) & 2) != 0) { diag_add_error(203, 2, line, col, len); }
@@ -446,8 +443,7 @@ function tc_check_stmt(id: i64, func_id: i64, ret_ty: i64): void {
         return;
     }
     if (k == 15) {
-        var inp: i64 = ast_val(id);
-        var isid: i64 = sym_lookup(cc_lo(inp), cc_hi(inp), func_id);
+        var isid: i64 = nsym_get(id);
         if (isid >= 0) {
             var isb: i64 = isid * 8;
             if (sym_get(isb + 0) != 5 && sym_get(isb + 0) != 6) { diag_add_error(217, 2, line, col, len); }
@@ -506,7 +502,7 @@ function tc_check_stmt(id: i64, func_id: i64, ret_ty: i64): void {
         if (bid != 0) {
             tc_check_builtin_args(bid, ast_c0(id), line, col, len);
         } else {
-            var csid: i64 = sym_lookup(cc_lo(cnp), cc_hi(cnp), func_id);
+            var csid: i64 = nsym_get(id);
             tc_check_user_call(csid, ast_c0(id), line, col, len);
         }
         return;

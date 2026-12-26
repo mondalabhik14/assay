@@ -529,6 +529,11 @@ function ast_alloc(kind: i64, line: i64, col: i64, len: i64): i64 {
     if (!ast_set(b + 4, len)) { return 0 - 1; }
     if (!ast_set(b + 5, cc_pack(0 - 1, 0 - 1))) { return 0 - 1; }
     if (!ast_set(b + 6, cc_pack(0 - 1, 0 - 1))) { return 0 - 1; }
+    if (!nsym_set(id, 0 - 1)) {
+        g_state[36] = 1;
+        diag_add_error(3, 0, line, col, len);
+        return 0 - 1;
+    }
     g_state[6] = id + 1;
     return id;
 }
@@ -1258,6 +1263,74 @@ function cc_parse_func(): i64 {
     return fn_node;
 }
 
+// Dynamic lexical scope stack: [0]=ptr (i64 slots), [1]=cap, [2]=sp
+var cc_scope_state: array[i64, 4] = [0; 4];
+
+function cc_scope_reset(): void {
+    cc_scope_state[2] = 0;
+    return;
+}
+
+function cc_scope_mark(): i64 {
+    return cc_scope_state[2];
+}
+
+function cc_scope_restore(mark: i64): void {
+    cc_scope_state[2] = mark;
+    return;
+}
+
+function cc_scope_push(sid: i64): bool {
+    if (sid < 0) { return false; }
+    var sp: i64 = cc_scope_state[2];
+    var cap: i64 = cc_scope_state[1];
+    if (sp >= cap) {
+        var ncap: i64 = cap * 2;
+        if (ncap < 256) { ncap = 256; }
+        var np: i64 = arena_grow_u8(cc_scope_state[0], cap * 8, ncap * 8);
+        if (np == 0) {
+            g_state[36] = 1;
+            diag_add_error(3, 0, 1, 1, 0);
+            return false;
+        }
+        cc_scope_state[0] = np;
+        cc_scope_state[1] = ncap;
+    }
+    store_i64(cc_scope_state[0] + sp * 8, sid);
+    cc_scope_state[2] = sp + 1;
+    return true;
+}
+
+function cc_scope_find_depth(off: i64, len: i64, depth: i64): i64 {
+    var i: i64 = cc_scope_state[2] - 1;
+    while (i >= 0) {
+        var sid: i64 = load_i64(cc_scope_state[0] + i * 8);
+        var b: i64 = sid * 8;
+        if (sym_get(b + 3) == depth) {
+            var np: i64 = sym_get(b + 6);
+            if (cc_hi(np) == len && mem_eq_src(cc_lo(np), off, len)) {
+                return sid;
+            }
+        }
+        i = i - 1;
+    }
+    return 0 - 1;
+}
+
+function cc_scope_lookup(off: i64, len: i64): i64 {
+    var i: i64 = cc_scope_state[2] - 1;
+    while (i >= 0) {
+        var sid: i64 = load_i64(cc_scope_state[0] + i * 8);
+        var b: i64 = sid * 8;
+        var np: i64 = sym_get(b + 6);
+        if (cc_hi(np) == len && mem_eq_src(cc_lo(np), off, len)) {
+            return sid;
+        }
+        i = i - 1;
+    }
+    return 0 - 1;
+}
+
 // ---- Scope verification passes ----
 
 function cc_resolve_expr(id: i64, func_id: i64): void {
@@ -1265,14 +1338,16 @@ function cc_resolve_expr(id: i64, func_id: i64): void {
     var k: i64 = ast_kind(id);
     if (k == 22) {
         var np: i64 = ast_val(id);
-        var s: i64 = sym_lookup(cc_lo(np), cc_hi(np), func_id);
+        var s: i64 = cc_scope_lookup(cc_lo(np), cc_hi(np));
         if (s < 0) { diag_add_error(109, 1, ast_line(id), ast_col(id), ast_len(id)); }
+        nsym_set(id, s);
         return;
     }
     if (k == 26) {
         var anp: i64 = ast_val(id);
-        var as: i64 = sym_lookup(cc_lo(anp), cc_hi(anp), func_id);
+        var as: i64 = cc_scope_lookup(cc_lo(anp), cc_hi(anp));
         if (as < 0) { diag_add_error(109, 1, ast_line(id), ast_col(id), ast_len(id)); }
+        nsym_set(id, as);
         cc_resolve_expr(ast_c0(id), func_id);
         return;
     }
@@ -1280,8 +1355,12 @@ function cc_resolve_expr(id: i64, func_id: i64): void {
         var cnp: i64 = ast_val(id);
         var bid: i64 = cc_find_builtin(cc_lo(cnp), cc_hi(cnp));
         if (bid == 0) {
-            var cs: i64 = sym_lookup(cc_lo(cnp), cc_hi(cnp), func_id);
-            if (cs < 0) { diag_add_error(109, 1, ast_line(id), ast_col(id), ast_len(id)); }
+            var cs: i64 = sym_find_in_scope(cc_lo(cnp), cc_hi(cnp), 0, 0 - 1);
+            if (cs < 0 || sym_get(cs * 8 + 0) != 4) {
+                diag_add_error(109, 1, ast_line(id), ast_col(id), ast_len(id));
+            } else {
+                nsym_set(id, cs);
+            }
         }
         var arg: i64 = ast_c0(id);
         while (arg >= 0) {
@@ -1318,17 +1397,19 @@ function cc_resolve_stmt(id: i64, func_id: i64, depth: i64): void {
     if (id < 0) { return; }
     var k: i64 = ast_kind(id);
     if (k == 4) {
+        var bmark: i64 = cc_scope_mark();
         var s: i64 = ast_c0(id);
         while (s >= 0) {
             cc_resolve_stmt(s, func_id, depth + 1);
             s = ast_next(s);
         }
+        cc_scope_restore(bmark);
         return;
     }
     if (k == 5) {
         cc_resolve_expr(ast_c0(id), func_id);
         var np: i64 = ast_val(id);
-        var existing: i64 = sym_find_in_scope(cc_lo(np), cc_hi(np), depth, func_id);
+        var existing: i64 = cc_scope_find_depth(cc_lo(np), cc_hi(np), depth);
         if (existing >= 0) {
             diag_add_error(108, 1, ast_line(id), ast_col(id), ast_len(id));
         } else {
@@ -1338,21 +1419,29 @@ function cc_resolve_stmt(id: i64, func_id: i64, depth: i64): void {
             if (ast_c1(id) > 0) { sk = 5; }
             var sid: i64 = sym_add(sk, ast_type(id), depth, func_id, np, cc_pack(ast_c1(id), id));
             sym_set_flags(sid, fl);
+            cc_scope_push(sid);
+            nsym_set(id, sid);
         }
         return;
     }
     if (k == 6) {
         var anp: i64 = ast_val(id);
-        if (sym_lookup(cc_lo(anp), cc_hi(anp), func_id) < 0) {
+        var asid: i64 = cc_scope_lookup(cc_lo(anp), cc_hi(anp));
+        if (asid < 0) {
             diag_add_error(109, 1, ast_line(id), ast_col(id), ast_len(id));
+        } else {
+            nsym_set(id, asid);
         }
         cc_resolve_expr(ast_c0(id), func_id);
         return;
     }
     if (k == 15) {
         var inp: i64 = ast_val(id);
-        if (sym_lookup(cc_lo(inp), cc_hi(inp), func_id) < 0) {
+        var isid: i64 = cc_scope_lookup(cc_lo(inp), cc_hi(inp));
+        if (isid < 0) {
             diag_add_error(109, 1, ast_line(id), ast_col(id), ast_len(id));
+        } else {
+            nsym_set(id, isid);
         }
         cc_resolve_expr(ast_c0(id), func_id);
         cc_resolve_expr(ast_c1(id), func_id);
@@ -1360,8 +1449,13 @@ function cc_resolve_stmt(id: i64, func_id: i64, depth: i64): void {
     }
     if (k == 13) {
         var cnp: i64 = ast_val(id);
-        if (cc_find_builtin(cc_lo(cnp), cc_hi(cnp)) == 0 && sym_lookup(cc_lo(cnp), cc_hi(cnp), func_id) < 0) {
-            diag_add_error(109, 1, ast_line(id), ast_col(id), ast_len(id));
+        if (cc_find_builtin(cc_lo(cnp), cc_hi(cnp)) == 0) {
+            var csid: i64 = sym_find_in_scope(cc_lo(cnp), cc_hi(cnp), 0, 0 - 1);
+            if (csid < 0 || sym_get(csid * 8 + 0) != 4) {
+                diag_add_error(109, 1, ast_line(id), ast_col(id), ast_len(id));
+            } else {
+                nsym_set(id, csid);
+            }
         }
         var arg: i64 = ast_c0(id);
         while (arg >= 0) {
@@ -1395,6 +1489,7 @@ function code_checker_run(): i64 {
     g_state[32] = 0;
     g_state[35] = 0;
     g_state[36] = 0;
+    cc_scope_reset();
 
     if (!cc_lex()) {
         g_state[19] = 2;
@@ -1444,7 +1539,9 @@ function code_checker_run(): i64 {
             diag_add_error(108, 1, ast_line(cur), ast_col(cur), ast_len(cur));
         } else {
             if (ck == 2) {
-                sym_add(4, ast_type(cur), 0, 0 - 1, np, cc_pack(0, cur));
+                var fsid: i64 = sym_add(4, ast_type(cur), 0, 0 - 1, np, cc_pack(0, cur));
+                cc_scope_push(fsid);
+                nsym_set(cur, fsid);
                 if (nlen == 4 && cc_kw_match4(noff, 'm', 'a', 'i', 'n') && ast_type(cur) == 1) {
                     g_state[10] = fid;
                 }
@@ -1455,6 +1552,8 @@ function code_checker_run(): i64 {
                     if (ast_c2(cur) != 0) { sfl = 2; }
                     var ssid: i64 = sym_add(6, ast_type(cur), 0, 0 - 1, np, cc_pack(ast_c1(cur), cur));
                     sym_set_flags(ssid, sfl);
+                    cc_scope_push(ssid);
+                    nsym_set(cur, ssid);
                     g_state[26] = g_state[26] + 1;
                 }
             }
@@ -1467,18 +1566,26 @@ function code_checker_run(): i64 {
         diag_add_error(107, 1, 1, 1, 1);
     }
 
-    // Pass 2: resolve params and function bodies
+    // Pass 2: resolve params and function bodies with lexical scoping
     cur = head;
     fid = 0;
     while (cur >= 0) {
         if (ast_kind(cur) == 2) {
+            var fmark: i64 = cc_scope_mark();
             var par: i64 = ast_c0(cur);
             while (par >= 0) {
                 var pnp: i64 = ast_val(par);
-                sym_add(3, ast_type(par), 1, fid, pnp, cc_pack(0, par));
+                if (cc_scope_find_depth(cc_lo(pnp), cc_hi(pnp), 1) >= 0) {
+                    diag_add_error(108, 1, ast_line(par), ast_col(par), ast_len(par));
+                } else {
+                    var psid: i64 = sym_add(3, ast_type(par), 1, fid, pnp, cc_pack(0, par));
+                    cc_scope_push(psid);
+                    nsym_set(par, psid);
+                }
                 par = ast_next(par);
             }
-            cc_resolve_stmt(ast_c1(cur), fid, 1);
+            cc_resolve_stmt(ast_c1(cur), fid, 0);
+            cc_scope_restore(fmark);
             fid = fid + 1;
         }
         cur = ast_next(cur);

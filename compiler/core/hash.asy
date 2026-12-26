@@ -62,6 +62,12 @@ function fnv1a_chain_id1(): i64 {
         h = fnv1a_i64(h, ast_get(i));
         i = i + 1;
     }
+    var ncnt: i64 = g_state[6];
+    i = 0;
+    while (i < ncnt) {
+        h = fnv1a_i64(h, nsym_get(i));
+        i = i + 1;
+    }
     return h;
 }
 

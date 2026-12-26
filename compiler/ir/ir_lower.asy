@@ -88,7 +88,7 @@ function ir_lower_call(id: i64, func_id: i64, want_dst: bool): i64 {
         return dst;
     }
 
-    var csid: i64 = sym_lookup(cc_lo(cnp), cc_hi(cnp), func_id);
+    var csid: i64 = nsym_get(id);
     var callee_fid: i64 = 0;
     if (csid >= 0) {
         var fi: i64 = 0;
@@ -126,8 +126,7 @@ function ir_lower_expr(id: i64, func_id: i64): i64 {
 
     // NODE_IDENT
     if (k == 22) {
-        var np: i64 = ast_val(id);
-        var sid: i64 = sym_lookup(cc_lo(np), cc_hi(np), func_id);
+        var sid: i64 = nsym_get(id);
         if (sid < 0) { return 0 - 1; }
         if (!sym_set(sid * 8 + 5, sym_get(sid * 8 + 5) | 1)) { g_state[36] = 1; } // mark read
         return sym_get(sid * 8 + 2);
@@ -135,8 +134,7 @@ function ir_lower_expr(id: i64, func_id: i64): i64 {
 
     // NODE_INDEX
     if (k == 26) {
-        var anp: i64 = ast_val(id);
-        var asid: i64 = sym_lookup(cc_lo(anp), cc_hi(anp), func_id);
+        var asid: i64 = nsym_get(id);
         if (asid < 0) { return 0 - 1; }
         if (!sym_set(asid * 8 + 5, sym_get(asid * 8 + 5) | 1)) { g_state[36] = 1; }
         var idx_slot: i64 = ir_lower_expr(ast_c0(id), func_id);
@@ -228,8 +226,7 @@ function ir_lower_stmt(id: i64, func_id: i64): void {
     }
 
     if (k == 5) {
-        var np: i64 = ast_val(id);
-        var sid: i64 = sym_lookup(cc_lo(np), cc_hi(np), func_id);
+        var sid: i64 = nsym_get(id);
         var ty: i64 = ast_type(id);
         var alen: i64 = ast_c1(id);
         if (alen > 0) {
@@ -269,8 +266,7 @@ function ir_lower_stmt(id: i64, func_id: i64): void {
     }
 
     if (k == 6) {
-        var anp: i64 = ast_val(id);
-        var asid: i64 = sym_lookup(cc_lo(anp), cc_hi(anp), func_id);
+        var asid: i64 = nsym_get(id);
         var arhs: i64 = ir_lower_expr(ast_c0(id), func_id);
         if (asid >= 0) {
             ir_emit(5, sym_get(asid * 8 + 1), sym_get(asid * 8 + 2), arhs, 0 - 1, 0);
@@ -279,8 +275,7 @@ function ir_lower_stmt(id: i64, func_id: i64): void {
     }
 
     if (k == 15) {
-        var inp: i64 = ast_val(id);
-        var isid: i64 = sym_lookup(cc_lo(inp), cc_hi(inp), func_id);
+        var isid: i64 = nsym_get(id);
         var idx_s: i64 = ir_lower_expr(ast_c0(id), func_id);
         var val_s: i64 = ir_lower_expr(ast_c1(id), func_id);
         if (isid >= 0) {
@@ -398,8 +393,7 @@ function ir_lower_run(): i64 {
     // Assign static array IDs first
     while (cur >= 0) {
         if (ast_kind(cur) == 14) {
-            var snp: i64 = ast_val(cur);
-            var ssid: i64 = sym_lookup(cc_lo(snp), cc_hi(snp), 0 - 1);
+            var ssid: i64 = nsym_get(cur);
             if (ssid >= 0) { if (!sym_set(ssid * 8 + 2, sarr_id)) { g_state[36] = 1; } }
             sarr_id = sarr_id + 1;
         }
@@ -411,8 +405,7 @@ function ir_lower_run(): i64 {
     fid = 0;
     while (cur >= 0) {
         if (ast_kind(cur) == 2) {
-            var fnp: i64 = ast_val(cur);
-            var fsid: i64 = sym_lookup(cc_lo(fnp), cc_hi(fnp), 0 - 1);
+            var fsid: i64 = nsym_get(cur);
             if (!func_set(fid * 8 + 0, fsid)) { g_state[36] = 1; }
             if (!func_set(fid * 8 + 1, ast_type(cur))) { g_state[36] = 1; }
             fid = fid + 1;
@@ -436,8 +429,7 @@ function ir_lower_run(): i64 {
             var par: i64 = ast_c0(cur);
             var pcnt: i64 = 0;
             while (par >= 0) {
-                var pnp: i64 = ast_val(par);
-                var psid: i64 = sym_lookup(cc_lo(pnp), cc_hi(pnp), fid);
+                var psid: i64 = nsym_get(par);
                 var pslot: i64 = ir_new_slot();
                 if (psid >= 0) { if (!sym_set(psid * 8 + 2, pslot)) { g_state[36] = 1; } }
                 pcnt = pcnt + 1;
@@ -449,8 +441,7 @@ function ir_lower_run(): i64 {
                 var sd: i64 = ast_c0(g_state[7]);
                 while (sd >= 0) {
                     if (ast_kind(sd) == 14) {
-                        var sdnp: i64 = ast_val(sd);
-                        var sdsid: i64 = sym_lookup(cc_lo(sdnp), cc_hi(sdnp), 0 - 1);
+                        var sdsid: i64 = nsym_get(sd);
                         if (sdsid >= 0) {
                             var sdbase: i64 = sym_get(sdsid * 8 + 2);
                             var sdty: i64 = sym_get(sdsid * 8 + 1);

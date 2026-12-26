@@ -237,6 +237,28 @@ function mrep_set(idx: i64, v: i64): bool {
     return true;
 }
 
+// Per-AST-node resolved symbol ID buffer (g_state[61..62]):
+//   61  nsym_ptr   62  nsym_cap (in i64 slots)
+function nsym_get(idx: i64): i64 {
+    if (idx < 0 || idx >= g_state[62]) { return 0 - 1; }
+    return load_i64(g_state[61] + idx * 8);
+}
+
+function nsym_set(idx: i64, v: i64): bool {
+    var cap: i64 = g_state[62];
+    if (idx >= cap) {
+        var ncap: i64 = cap * 2;
+        if (ncap < 2048) { ncap = 2048; }
+        while (idx >= ncap) { ncap = ncap * 2; }
+        var np: i64 = arena_grow_u8(g_state[61], cap * 8, ncap * 8);
+        if (np == 0) { return false; }
+        g_state[61] = np;
+        g_state[62] = ncap;
+    }
+    store_i64(g_state[61] + idx * 8, v);
+    return true;
+}
+
 function mem_eq_src(a_off: i64, b_off: i64, n: i64): bool {
     var i: i64 = 0;
     while (i < n) {
